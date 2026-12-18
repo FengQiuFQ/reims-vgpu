@@ -1,0 +1,198 @@
+{
+  "3012": {
+    "pr": 3012,
+    "base": "85d71eb0220e3e71d7670c792057a36fe324b54c",
+    "subject": ":racehorse: Bound deferred answers by their occupied prefix",
+    "author": {
+      "Author": "FengQiuFQ",
+      "Email": "251616687+FengQiuFQ@users.noreply.github.com",
+      "Subject": "kext: bound deferred-answer lookups by the last occupied slot",
+      "Date": "Thu, 17 Dec 2026 14:54:03 +0000"
+    },
+    "signoffs": [
+      "Signed-off-by: FengQiuFQ <251616687+FengQiuFQ@users.noreply.github.com>"
+    ],
+    "source_base": "9620fbabf1fcd65e63e852ba457284d97470eaf6",
+    "source_result": "697bd114dc2000becccbc49e2cb4ec250e8f66f7",
+    "local_source_commit": "d0f99b5cdd17a4137fba10a281a4401bff009d6d",
+    "patch_sha256": "8261b1eb4c2057294db6dd0ccbb94c8555536cd4c0e438192cc7e12a2b4d9165",
+    "files": [
+      {
+        "path": "guest/kext/src/RgfxDeferredAnswers.hpp",
+        "old": "331f4a939fdbceadc3fdc9023ab6ce3bceac0669",
+        "new": "d634ace1ab70b21a32532facae38ae495de582b9",
+        "sha256": "103c9de27aef68ac8348789e2eaa8497769cd71bea1f3dc0a72b3a047b708447",
+        "bytes": 8032
+      },
+      {
+        "path": "guest/kext/tests/deferred_answers_test.cpp",
+        "old": "7a8d3ee5354836ea9baad9976f4ccbf60c96151a",
+        "new": "42801405a0da2ecce753cbd77b19734799d70f48",
+        "sha256": "96b1bcebdf5ed49f8714935b39511ac4e4afa82381dbf7a9328de100b56b6691",
+        "bytes": 9459
+      }
+    ],
+    "canonical_export": true,
+    "forward": true,
+    "reverse": true,
+    "adaptation": "Preserve native master's repeated minimum-seqno take and copy loop. Only bound its searches and trim once after a successful take; do not import iDroid #2584 single-pass collection.",
+    "local_builds_or_tests": false
+  },
+  "3021": {
+    "pr": 3021,
+    "base": "85d71eb0220e3e71d7670c792057a36fe324b54c",
+    "subject": ":racehorse: Seed packed texture upload stages at creation",
+    "author": {
+      "Author": "枫秋秋秋秋秋",
+      "Email": "cnmsgkqing@hotmail.com",
+      "Subject": "bundle: seed packed texture upload stages at creation",
+      "Date": "Wed, 16 Dec 2026 05:41:07 +0000"
+    },
+    "signoffs": [
+      "Signed-off-by: 枫秋秋秋秋秋 <cnmsgkqing@hotmail.com>",
+      "Signed-off-by: FengQiuFQ <251616687+FengQiuFQ@users.noreply.github.com>"
+    ],
+    "source_base": "d6ba6057f921b293d615c059505b87444cf5d901",
+    "source_result": "d38fc0dbae0d93e6445c9c789fe181d9c91632fe",
+    "local_source_commit": "257bf122e0f67ccc6d98a4fa4c5c163e4172253f",
+    "patch_sha256": "b9692201b5982e7f8c63d3937149b8efa0c25dc6390ad8042abeb6adcf6462ab",
+    "files": [
+      {
+        "path": "guest/bundle/src/RgfxTexture.mm",
+        "old": "18fcf870eabf947a7c07374135acf23034c60388",
+        "new": "36f4ceea1de75cb5aef0b8b4d56169280f1f18b6",
+        "sha256": "9dcf23b6a105a3a0b2c989ae14303b2d8ed73d51c951b6ecaa632f374ecbe1bb",
+        "bytes": 141847
+      },
+      {
+        "path": "guest/bundle/tests/pool_less_tests.mm",
+        "old": "71f850a4e1c1f11ad65f0bcdf7888b2efbac838f",
+        "new": "29927ef71907dc4f84c76c46f99045fc33f41662",
+        "sha256": "63590470730be87df0e99acc67e955ad2bef405d118a0e32ef8b085c5542e33d",
+        "bytes": 48378
+      },
+      {
+        "path": "guest/bundle/tests/shell_tests.mm",
+        "old": "b26cabaa52cd2221e8a8e09f871e090ccf2d8998",
+        "new": "df0d93f7f632bfaa01aa7d7a3db1f1abd6040987",
+        "sha256": "123ac693d516475fee906b3e37901dbca34f94791516e9ca33771197ef48c181",
+        "bytes": 1231859
+      }
+    ],
+    "canonical_export": true,
+    "forward": true,
+    "reverse": true,
+    "adaptation": "Native master uses synchronous upload/readback here. Preserve command-buffer allocation, encoding, commit, waitUntilCompleted, errors and reserve fallback; do not import downstream asynchronous upload or COMMIT_ORDER changes.",
+    "local_builds_or_tests": false
+  },
+  "3027": {
+    "pr": 3027,
+    "base": "85d71eb0220e3e71d7670c792057a36fe324b54c",
+    "subject": ":racehorse: Answer inline sizing before unrelated page jobs",
+    "author": {
+      "Author": "FengQiuFQ",
+      "Email": "251616687+FengQiuFQ@users.noreply.github.com",
+      "Subject": "graphics: answer texture sizing without waiting for unrelated pages",
+      "Date": "Mon, 14 Dec 2026 17:37:32 +0000"
+    },
+    "signoffs": [
+      "Signed-off-by: FengQiuFQ <251616687+FengQiuFQ@users.noreply.github.com>"
+    ],
+    "source_base": "04d49f488c8688d0e342cfcbd35eefab67b698df",
+    "source_result": "dd610183f0fe499c0b1af6501a5f59156ed7ce0a",
+    "local_source_commit": "24d7fd13ce207f2e1a338864a213a33bc091f08c",
+    "patch_sha256": "6e5a0b7bf77482db0252b21fd3116c7786a3a47418cd685fadcedb596ad8428e",
+    "files": [
+      {
+        "path": "crates/reims-vgpu/src/graphics.rs",
+        "old": "50e49ae6387ef14fbfc785881e146816798e03c1",
+        "new": "54d74a1e80434420bbb616acc931da9a54fbcaf9",
+        "sha256": "6230b8e196e2a7a060407373a05498b08fbfe850fa2b84770ccc92f3516085cf",
+        "bytes": 389270
+      },
+      {
+        "path": "crates/reims-vgpu/src/graphics/tests.rs",
+        "old": "8f3bbbf9cc522ebfecf0e6196af6addf5e15e5fb",
+        "new": "fcdaf22a6146bf2dbfc4defeebe4beb73f22f9b0",
+        "sha256": "d6e77ea96bb94c4fce37743e2f0fc36e38fdb7dfb0f939f1c4eeb63c8a496a3c",
+        "bytes": 706696
+      }
+    ],
+    "canonical_export": true,
+    "forward": true,
+    "reverse": true,
+    "adaptation": "Original source hunks apply directly to native master.",
+    "local_builds_or_tests": false
+  },
+  "3028": {
+    "pr": 3028,
+    "base": "85d71eb0220e3e71d7670c792057a36fe324b54c",
+    "subject": ":racehorse: Reuse completion reader snapshot storage",
+    "author": {
+      "Author": "FengQiuFQ",
+      "Email": "251616687+FengQiuFQ@users.noreply.github.com",
+      "Subject": "bundle: reuse the completion reader snapshot across wakes",
+      "Date": "Tue, 15 Dec 2026 03:39:00 +0000"
+    },
+    "signoffs": [
+      "Signed-off-by: FengQiuFQ <251616687+FengQiuFQ@users.noreply.github.com>"
+    ],
+    "source_base": "137de487cce3c05a6f4e32a4e27872af61b9011e",
+    "source_result": "7a6b16fcda2da20e0f481f9ee25fe3aed65da1cc",
+    "local_source_commit": "ca87398f5c405a7f34591f2f97ef323b71bdfc87",
+    "patch_sha256": "504be592ccb099017b0a911df6864c486c0f07b1573e76b0d93f02c4e1ba7732",
+    "files": [
+      {
+        "path": "guest/bundle/src/RgfxCompletionThread.cpp",
+        "old": "2b36461865e0c9635fb556be5230de0444830fc4",
+        "new": "e99cbadda7b24867c56d80b5f740842850efd3d9",
+        "sha256": "6f3c939537175c394eedf4d6a4167ec3c26ce32c06e582b9d381b83f6ba00ce8",
+        "bytes": 5829
+      },
+      {
+        "path": "guest/bundle/tests/shell_tests.mm",
+        "old": "b26cabaa52cd2221e8a8e09f871e090ccf2d8998",
+        "new": "1b37b5d20648998e748d3944c4ea0b1865e3cb82",
+        "sha256": "f6f22a47aa4ae1f6fee4619ef6c2b9de0e86fc6ee0f7d1837f93154979afe712",
+        "bytes": 1231274
+      }
+    ],
+    "canonical_export": true,
+    "forward": true,
+    "reverse": true,
+    "adaptation": "Original source hunks apply directly to native master.",
+    "local_builds_or_tests": false
+  },
+  "3032": {
+    "pr": 3032,
+    "base": "85d71eb0220e3e71d7670c792057a36fe324b54c",
+    "subject": ":racehorse: Reuse the owned first library chunk for assembly",
+    "author": {
+      "Author": "FengQiuFQ",
+      "Email": "251616687+FengQiuFQ@users.noreply.github.com",
+      "Subject": "graphics: keep the owned first library chunk as the assembly buffer",
+      "Date": "Tue, 15 Dec 2026 12:49:54 +0000"
+    },
+    "signoffs": [
+      "Signed-off-by: FengQiuFQ <251616687+FengQiuFQ@users.noreply.github.com>"
+    ],
+    "source_base": "07551c477eec5ee4c7c8d6de1b479ed45a1a25cf",
+    "source_result": "586fbead119451a0aa1a75dc9292e374084ec3d4",
+    "local_source_commit": "f6f20b66c58135b9b5231ea9dd33375a35f8a2af",
+    "patch_sha256": "76b9d83f5f2effd4d1a897aa8c5ccdd70fda3e41b5e83332849403e279d529a4",
+    "files": [
+      {
+        "path": "crates/reims-vgpu/src/graphics/decode/library.rs",
+        "old": "c4e80f7103b03fbfd8d4b467f1a63e2350594f24",
+        "new": "9fedac3ebbf559ab9e6115edf2b6e13c693d2d9a",
+        "sha256": "15b1213435b820c2f7ee203800896330092e3deb37ffa9c8db5287223969701c",
+        "bytes": 47742
+      }
+    ],
+    "canonical_export": true,
+    "forward": true,
+    "reverse": true,
+    "adaptation": "Original source hunks apply directly to native master.",
+    "local_builds_or_tests": false
+  }
+}

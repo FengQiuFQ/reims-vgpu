@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+name: Wegener native follow-up
+on:
+  push:
+    branches: ['steelbrain/wegener-finish54-1218']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wegener-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  portable:
+    name: Deferred answers native ASan UBSan
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: python3 qa/wegener/run.py 3012
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: deferred-native
+          path: ${{ runner.temp }}/wegener-results
+  host:
+    name: Rust native base head and sizing negative control
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    env:
+      CARGO_TARGET_DIR: ${{ runner.temp }}/wegener-target
+      CARGO_BUILD_JOBS: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Native build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake clang pkg-config libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxi-dev libxfixes-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev libwayland-bin libdecor-0-dev libegl-dev libgl-dev libdrm-dev libgbm-dev libdbus-1-dev libudev-dev
+          rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: . -> ${{ runner.temp }}/wegener-target
+          key: wegener-native-base
+      - run: python3 qa/wegener/run.py host
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rust-native
+          path: ${{ runner.temp }}/wegener-results
+  bundle:
+    name: Native bundle ${{ matrix.case }} selected checks
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        case: ['3021', '3028']
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - run: python3 qa/wegener/run.py ${{ matrix.case }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bundle-native-${{ matrix.case }}
+          path: ${{ runner.temp }}/wegener-results

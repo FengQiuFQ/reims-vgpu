@@ -1,0 +1,171 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: FengQiuFQ <251616687+FengQiuFQ@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 14:54:03 +0000
+Subject: [PATCH] :racehorse: Bound deferred answers by their occupied prefix
+
+Remember the exclusive end of occupied slots and skip only the free
+suffix in answer/state/take/forget/drop/held searches. Reservation still
+uses the first hole and live slots never move while a post keeps its
+atomic sequence pointer outside the state lock. Preserve held(0)'s full
+free-slot count and trim once after copying a successful take.
+
+Keep native master's repeated minimum-seqno collection, quotas, refusal
+keys and fallback. The downstream single-pass take is not a dependency.
+Carry the sparse unstamped-reservation, reuse, partial-drain and regrowth
+regression with the original implementation.
+
+Source: FengQiuFQ/MapleDroid-Next#194 and #222
+Downstream referral: tiann/iDroid#3012
+
+Signed-off-by: FengQiuFQ <251616687+FengQiuFQ@users.noreply.github.com>
+---
+ guest/kext/src/RgfxDeferredAnswers.hpp     | 34 +++++++++++++++++-----
+ guest/kext/tests/deferred_answers_test.cpp | 24 +++++++++++++++
+ 2 files changed, 50 insertions(+), 8 deletions(-)
+
+diff --git a/guest/kext/src/RgfxDeferredAnswers.hpp b/guest/kext/src/RgfxDeferredAnswers.hpp
+index 331f4a939fdbceadc3fdc9023ab6ce3bceac0669..d634ace1ab70b21a32532facae38ae495de582b9 100644
+--- a/guest/kext/src/RgfxDeferredAnswers.hpp
++++ b/guest/kext/src/RgfxDeferredAnswers.hpp
+@@ -54,6 +54,8 @@ public:
+ 			if (s.context != 0)
+ 				continue;
+ 			s.context = context;
++			if (i == m_end)
++				++m_end;
+ 			__atomic_store_n(&s.seqno, uint64_t{0}, __ATOMIC_RELEASE);
+ 			s.answered = false;
+ 			s.length = 0;
+@@ -69,7 +71,11 @@ public:
+ 	uint64_t *seqnoOf(int slot) { return &m_slots[slot].seqno; }
+ 
+ 	// Frees slot `slot`, whose create was not posted.
+-	void cancel(int slot) { m_slots[slot].context = 0; }
++	void cancel(int slot)
++	{
++		m_slots[slot].context = 0;
++		trim();
++	}
+ 
+ 	// Takes the answer to the create at `seqno`: its `header` (type, size and seqno) and the
+ 	// `size` payload bytes at `payload` (the ring's; read once each), kept whole up to ReplyMax
+@@ -83,7 +89,7 @@ public:
+ 			*refused = false;
+ 		if (header.seqno == 0 || header.type != RGFX_EVT_PIPELINE_REFLECTION)
+ 			return false;
+-		for (uint32_t i = 0; i < N; i++) {
++		for (uint32_t i = 0; i < m_end; i++) {
+ 			Slot &s = m_slots[i];
+ 			if (s.context == 0 || s.answered ||
+ 			    __atomic_load_n(&s.seqno, __ATOMIC_ACQUIRE) != header.seqno)
+@@ -110,7 +116,7 @@ public:
+ 	// Where context `context`'s create at `seqno` stands.
+ 	State state(uint32_t context, uint64_t seqno) const
+ 	{
+-		for (uint32_t i = 0; i < N; i++) {
++		for (uint32_t i = 0; i < m_end; i++) {
+ 			const Slot &s = m_slots[i];
+ 			if (s.context == context && context != 0 &&
+ 			    __atomic_load_n(&s.seqno, __ATOMIC_ACQUIRE) == seqno)
+@@ -127,7 +133,7 @@ public:
+ 		uint32_t used = 0, taken = 0;
+ 		for (;;) {
+ 			Slot *first = nullptr;
+-			for (uint32_t i = 0; i < N; i++) {
++			for (uint32_t i = 0; i < m_end; i++) {
+ 				Slot &s = m_slots[i];
+ 				if (s.context == context && context != 0 && s.answered &&
+ 				    (first == nullptr || s.seqno < first->seqno))
+@@ -140,6 +146,8 @@ public:
+ 			taken++;
+ 			first->context = 0;
+ 		}
++		if (taken != 0)
++			trim();
+ 		*count = taken;
+ 		return used;
+ 	}
+@@ -149,27 +157,29 @@ public:
+ 	// device's, one a message, so no other create's slot goes with it.
+ 	void forget(uint64_t seqno)
+ 	{
+-		for (uint32_t i = 0; i < N; i++) {
++		for (uint32_t i = 0; i < m_end; i++) {
+ 			Slot &s = m_slots[i];
+ 			if (s.context != 0 && seqno != 0 && __atomic_load_n(&s.seqno, __ATOMIC_ACQUIRE) == seqno)
+ 				s.context = 0;
+ 		}
++		trim();
+ 	}
+ 
+ 	// Frees every slot of context `context`, answered or not: its close.
+ 	void drop(uint32_t context)
+ 	{
+-		for (uint32_t i = 0; i < N; i++) {
++		for (uint32_t i = 0; i < m_end; i++) {
+ 			if (m_slots[i].context == context)
+ 				m_slots[i].context = 0;
+ 		}
++		trim();
+ 	}
+ 
+ 	// The slots context `context` holds.
+ 	uint32_t held(uint32_t context) const
+ 	{
+-		uint32_t n = 0;
+-		for (uint32_t i = 0; i < N; i++)
++		uint32_t n = context == 0 ? N - m_end : 0;
++		for (uint32_t i = 0; i < m_end; i++)
+ 			n += m_slots[i].context == context ? 1 : 0;
+ 		return n;
+ 	}
+@@ -203,6 +213,14 @@ private:
+ 		uint8_t key[kKeyBytes];
+ 		uint8_t reply[ReplyMax];
+ 	};
++	// Skip only the free suffix. Reserved slots keep their addresses while a post
++	// stamps its sequence outside the state lock. reserve takes the first hole.
++	void trim()
++	{
++		while (m_end && m_slots[m_end - 1].context == 0)
++			--m_end;
++	}
++	uint32_t m_end = 0;
+ 	Slot m_slots[N] = {};
+ };
+ 
+diff --git a/guest/kext/tests/deferred_answers_test.cpp b/guest/kext/tests/deferred_answers_test.cpp
+index 7a8d3ee5354836ea9baad9976f4ccbf60c96151a..42801405a0da2ecce753cbd77b19734799d70f48 100644
+--- a/guest/kext/tests/deferred_answers_test.cpp
++++ b/guest/kext/tests/deferred_answers_test.cpp
+@@ -196,6 +196,30 @@ int main()
+ 	          refused,
+ 	      "an answer too short to say it made the pipeline hands the key back");
+ 
++	// Leave an unstamped reservation above two holes. Reusing a hole or removing
++	// the last slot must not hide it or change the address the poster kept.
++	static Answers sparse;
++	int low = sparse.reserve(1), middle = sparse.reserve(2), high = sparse.reserve(3);
++	auto *pending = sparse.seqnoOf(high);
++	sparse.cancel(low);
++	sparse.drop(2);
++	check(sparse.held(0) == 7 && sparse.held(3) == 1, "holes below a pending post");
++	check(sparse.reserve(3) == low && sparse.reserve(1) == middle, "first holes reused");
++	stamp(sparse, low, 52);
++	stamp(sparse, middle, 51);
++	__atomic_store_n(pending, uint64_t{50}, __ATOMIC_RELEASE);
++	check(answer(sparse, 52, 52) && answer(sparse, 50, 50), "reverse physical order");
++	length = sparse.take(3, out, sizeof(RgfxPipelineReflection), &count);
++	check(count == 1 && length == sizeof(RgfxPipelineReflection) &&
++	          sparse.state(3, 50) == Answers::kAbsent && sparse.state(3, 52) == Answers::kAnswered,
++	      "take the last slot first, keep the low slot");
++	sparse.forget(51);
++	check(sparse.held(0) == 7 && sparse.held(3) == 1, "forget the new last slot");
++	sparse.drop(3);
++	check(sparse.held(0) == 8 && sparse.reserve(4) == low, "empty and grow again");
++	stamp(sparse, low, 53);
++	check(answer(sparse, 53, 53), "new post after emptying");
++
+ 	std::printf("deferred_answers_test: %d checks passed\n", checks);
+ 	return 0;
+ }

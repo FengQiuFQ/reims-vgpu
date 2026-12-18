@@ -1,0 +1,69 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: FengQiuFQ <251616687+FengQiuFQ@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 12:49:54 +0000
+Subject: [PATCH] :racehorse: Reuse the owned first library chunk for assembly
+
+Move Region::read's owned first-chunk snapshot into the empty library
+assembly instead of allocating and copying it again. Preserve sender and
+length validation, ACK ordering, interrupted-transfer replacement and
+bounded later growth. Keep the existing ownership/replacement regression.
+
+Source: FengQiuFQ/MapleDroid-Next#92
+Downstream referral: tiann/iDroid#3032
+Existing native proposal: steelbrain/reims-vgpu#290
+
+Signed-off-by: FengQiuFQ <251616687+FengQiuFQ@users.noreply.github.com>
+---
+ .../reims-vgpu/src/graphics/decode/library.rs | 32 ++++++++++++++-----
+ 1 file changed, 24 insertions(+), 8 deletions(-)
+
+diff --git a/crates/reims-vgpu/src/graphics/decode/library.rs b/crates/reims-vgpu/src/graphics/decode/library.rs
+index c4e80f7103b03fbfd8d4b467f1a63e2350594f24..9fedac3ebbf559ab9e6115edf2b6e13c693d2d9a 100644
+--- a/crates/reims-vgpu/src/graphics/decode/library.rs
++++ b/crates/reims-vgpu/src/graphics/decode/library.rs
+@@ -780,15 +780,20 @@ impl<P: Platform> GraphicsDecoder<P> {
+         {
+             return Err(DecodeError::Malformed);
+         }
+-        // At most twice what came, and never past the stated length, which the check above
+-        // holds the chunk within.
+-        let came = bytes.len() + chunk.len();
+-        if came > bytes.capacity() {
+-            let stated = usize::try_from(m.total_length).unwrap_or(usize::MAX);
+-            let grown = came.max(bytes.len().saturating_mul(2)).min(stated);
+-            bytes.reserve_exact(grown - bytes.len());
++        if bytes.is_empty() {
++            // The first chunk is already an owned snapshot, independent of the reused block.
++            bytes = chunk;
++        } else {
++            // At most twice what came, and never past the stated length, which the check above
++            // holds the chunk within.
++            let came = bytes.len() + chunk.len();
++            if came > bytes.capacity() {
++                let stated = usize::try_from(m.total_length).unwrap_or(usize::MAX);
++                let grown = came.max(bytes.len().saturating_mul(2)).min(stated);
++                bytes.reserve_exact(grown - bytes.len());
++            }
++            bytes.extend_from_slice(&chunk);
+         }
+-        bytes.extend_from_slice(&chunk);
+         if (bytes.len() as u64) < m.total_length {
+             chunks.insert(m.obj_id, bytes);
+             return Ok(None);
+@@ -1121,5 +1126,16 @@ pub(crate) mod tests {
+             whole.capacity()
+         );
+         assert_eq!(kept(31), None);
++
++        // A new first chunk replaces an incomplete library, even when it is also the last.
++        assert_eq!(dec.take_library_chunk(&chunk(32, 0, 64, total)), Ok(None));
++        let whole = dec
++            .take_library_chunk(&chunk(32, 0, 100, 100))
++            .unwrap()
++            .unwrap();
++        assert_eq!(kept(32), None);
++        assert!(region.write(staging, &[0; 100]));
++        assert_eq!(whole, air);
++        assert!(whole.capacity() <= 100);
+     }
+ }
