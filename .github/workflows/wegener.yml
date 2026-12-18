@@ -27,10 +27,11 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     env:
-      CARGO_TARGET_DIR: ${{ runner.temp }}/wegener-target
       CARGO_BUILD_JOBS: 3
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Set hosted scratch target
+        run: echo "CARGO_TARGET_DIR=$RUNNER_TEMP/wegener-target" >> "$GITHUB_ENV"
       - name: Native build dependencies
         run: |
           sudo apt-get update
