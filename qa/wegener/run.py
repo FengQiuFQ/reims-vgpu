@@ -48,7 +48,7 @@ def apply(n):
 
 def host(n):
     test={3027:'a_heap_texture_size_query_is_answered_on_ring_0',3032:'a_library_s_chunks_keep_no_more_than_came'}[n]
-    cmd=['cargo','test','-p','reims-vgpu','--no-default-features','--lib',test,'--','--nocapture']
+    cmd=['cargo','test','-p','reims-vgpu','--no-default-features','--features','testkit','--lib',test,'--','--nocapture']
     verify(n,False)
     run(cmd,f'{n}-base')
     apply(n)
